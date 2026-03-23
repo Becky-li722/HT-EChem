@@ -1,0 +1,13 @@
+dash
+dash-bootstrap-components
+numpy
+pandas
+plotly
+scipy
+sqlalchemy
+pymysql
+requests
+openpyxl
+kaleido
+pythonnet
+matplotlib
