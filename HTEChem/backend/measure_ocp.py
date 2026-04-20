@@ -23,8 +23,8 @@ def ensure_palmsens_loaded():
         )
 
     clr.AddReference(dll_path)
-    from DASH_version.pspython import pspyinstruments as _pspyinstruments
-    from DASH_version.pspython import pspymethods as _pspymethods
+    from HTEChem.pspython import pspyinstruments as _pspyinstruments
+    from HTEChem.pspython import pspymethods as _pspymethods
 
     pspyinstruments = _pspyinstruments
     pspymethods = _pspymethods

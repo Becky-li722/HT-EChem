@@ -9,12 +9,22 @@ import traceback
 
 import clr
 
-from DASH_version.utils.cv_plotter import plot_single_cv
-from DASH_version.utils.file_utils import safe_create_onedrive_dir
+from HTEChem.utils.cv_plotter import plot_single_cv
+from HTEChem.utils.file_utils import safe_create_onedrive_dir
 
 
 pspyinstruments = None
 pspymethods = None
+
+
+def sanitize_sample_id(sample_id):
+    if sample_id is None:
+        return None
+    cleaned = "".join(
+        "_" if char in '<>:"/\\|?*' else char for char in str(sample_id).strip()
+    )
+    cleaned = cleaned.rstrip(". ")
+    return cleaned or None
 
 
 def load_palmsens_dll():
@@ -35,8 +45,8 @@ def ensure_palmsens_loaded():
         return
 
     load_palmsens_dll()
-    from DASH_version.pspython import pspyinstruments as _pspyinstruments
-    from DASH_version.pspython import pspymethods as _pspymethods
+    from HTEChem.pspython import pspyinstruments as _pspyinstruments
+    from HTEChem.pspython import pspymethods as _pspymethods
 
     pspyinstruments = _pspyinstruments
     pspymethods = _pspymethods
@@ -57,13 +67,14 @@ def connect_instrument(callback=None):
 
 def generate_filename(prefix, x=None, y=None, sample_id=None, folder="Data"):
     folder = os.path.abspath(folder)
-    os.makedirs(folder, exist_ok=True)
 
     x_int = int(x) if x is not None else None
     y_int = int(y) if y is not None else None
 
-    if sample_id:
-        filename = f"{prefix}_{sample_id}.csv"
+    safe_sample_id = sanitize_sample_id(sample_id)
+
+    if safe_sample_id:
+        filename = f"{prefix}_{safe_sample_id}.csv"
     else:
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         coord_str = f"_x{x_int}_y{y_int}" if x_int is not None and y_int is not None else ""

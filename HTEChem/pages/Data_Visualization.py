@@ -15,12 +15,11 @@ from sqlalchemy import (
     and_,
     create_engine,
     select,
-    text,
 )
 from sqlalchemy.exc import SQLAlchemyError
 
-from DASH_version.config import get_database_url
-from DASH_version.utils.cv_plotter import plot_single_cv
+from HTEChem.config import get_database_url
+from HTEChem.utils.cv_plotter import plot_single_cv
 
 
 metadata = MetaData()
@@ -63,8 +62,10 @@ def delete_db_records(record_ids):
     engine = get_engine()
     try:
         with engine.connect() as conn:
-            stmt = text("DELETE FROM sample_measurement WHERE id IN :record_ids")
-            conn.execute(stmt, {"record_ids": tuple(int(i) for i in record_ids)})
+            stmt = sample_measurement.delete().where(
+                sample_measurement.c.id.in_([int(i) for i in record_ids])
+            )
+            conn.execute(stmt)
             conn.commit()
     except SQLAlchemyError as exc:
         print(f"Error deleting records: {exc}")

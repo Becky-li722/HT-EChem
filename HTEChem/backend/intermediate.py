@@ -1,9 +1,9 @@
 ﻿import os
 import time
 
-from DASH_version.backend.measure_cv import run_CV
-from DASH_version.backend.printer_control import printer_controller
-from DASH_version.utils.cv_analysis import process_cv_data
+from HTEChem.backend.measure_cv import run_CV
+from HTEChem.backend.printer_control import printer_controller
+from HTEChem.utils.cv_analysis import process_cv_data
 
 
 INTERMEDIATE_POINTS = [
@@ -20,8 +20,6 @@ def visit_intermediate_points(points=None, descend=15, pause=10, save_folder="in
             points = INTERMEDIATE_POINTS
         if not isinstance(points, list):
             raise TypeError("points must be a list")
-
-        os.makedirs(save_folder, exist_ok=True)
 
         for i, point in enumerate(points[:2]):
             logs.append(f"Moving to intermediate point {i + 1} at {point}")

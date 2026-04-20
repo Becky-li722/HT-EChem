@@ -3,7 +3,7 @@ import dash_bootstrap_components as dbc
 from dash import dcc, html
 from dash.dependencies import Input, Output
 
-from DASH_version.pages import Data_Visualization, cv_analysis, measurement_control
+from HTEChem.pages import Data_Visualization, cv_analysis, measurement_control
 
 
 app = dash.Dash(

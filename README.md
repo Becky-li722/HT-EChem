@@ -1,83 +1,45 @@
-# DASH Reviewer Package
+This directory contains a code package derived from the original `HT-EChem` workspace.
 
-This repository contains a cleaned reviewer-facing code package for the `DASH_version` electrochemistry platform used in the manuscript submission to *Device*.
+## Included content
 
-The package preserves the main project structure while removing local secrets, machine-specific paths, and nonessential development artifacts. It is intended to let editors and reviewers inspect the software architecture, measurement workflow, and analysis pipeline without needing access to the full private working repository.
+- `HT-EChem/`
+  - `backend/`: instrument-control and motion-control logic
+  - `pages/`: Dash pages for measurement control, data visualization, and CV analysis
+  - `utils/`: CV processing, plotting, coordinate mapping, and database helpers
+  - `pspython/`: Python wrappers used to interface with PalmSens software libraries
+- `run_app.py`: entry point for the Dash application
+- `requirements.txt`: Python dependencies for the reviewer package
 
-## What This Repository Includes
-
-- `DASH_version/backend/`
-  Measurement-control logic for CV, EIS, OCP, printer motion, and intermediate cleaning steps.
-- `DASH_version/pages/`
-  Dash application pages for measurement control, CV visualization, and database-backed data review.
-- `DASH_version/utils/`
-  Supporting utilities for CV analysis, plotting, coordinate mapping, file handling, and database writes.
-- `DASH_version/pspython/`
-  Python-side wrappers used by the PalmSens integration layer.
-- `run_app.py`
-  Minimal application entry point for launching the Dash interface.
-
-## What Was Removed or Sanitized
-
-- Hard-coded database credentials
-- Hard-coded OctoPrint API credentials
-- Machine-specific absolute save paths
-- Local cache files and runtime artifacts
-- Proprietary PalmSens DLL binaries
-
-## Repository Scope
-
-This repository is designed as a manuscript support package, not as a full commercial or production-ready software release.
-
-Hardware-backed workflows still depend on local instrument software and infrastructure that are not redistributed here, including:
+## External dependencies not bundled here
 
 - PalmSens vendor DLLs such as `PalmSens.Core.dll`
-- A reachable MySQL database with the expected schema
-- An optional OctoPrint service for printer control
+- An optional MySQL database containing the `sample_measurement` table
+- Optional OctoPrint instance for printer motion control
 
-The codebase can still be inspected and the Dash app can be launched without bundling those private binaries, but hardware-triggered actions will only run in a properly configured local environment.
+The code can be inspected without these components. Hardware-backed actions will raise a clear runtime error until the required local dependencies are installed, and CV files can still be saved locally even when the optional database is unavailable.
 
-## Quick Start
+Sample IDs are also used to generate local filenames for saved CV data, so uploaded or manually entered IDs should avoid filesystem-reserved characters.
 
-1. Create or activate a Python environment.
-2. Install dependencies:
+## Minimal local setup
 
-```bash
-pip install -r requirements.txt
-```
-
-3. Run the Dash application:
+1. Create and activate a Python environment.
+2. Install dependencies from `requirements.txt`.
+3. Set environment variables if optional database or printer access is needed:
+   - `DASH_DB_HOST`
+   - `DASH_DB_PORT`
+   - `DASH_DB_USER`
+   - `DASH_DB_PASSWORD`
+   - `DASH_DB_NAME`
+   - `DASH_OCTOPRINT_URL`
+   - `DASH_OCTOPRINT_API_KEY`
+   - `DASH_DATA_DIR`
+4. Run:
 
 ```bash
 python run_app.py
 ```
 
-4. Open the local app in your browser:
+## Notes for reviewers
 
-```text
-http://127.0.0.1:8050/
-```
+- The package preserves the main module structure of the working project so the measurement workflow can be traced directly.
 
-## Optional Environment Variables
-
-Set these only if you want database-backed or hardware-backed functionality:
-
-- `DASH_DB_HOST`
-- `DASH_DB_PORT`
-- `DASH_DB_USER`
-- `DASH_DB_PASSWORD`
-- `DASH_DB_NAME`
-- `DASH_OCTOPRINT_URL`
-- `DASH_OCTOPRINT_API_KEY`
-- `DASH_DATA_DIR`
-
-## Suggested Citation / Availability Language
-
-Example wording for a manuscript code availability statement:
-
-`The reviewer version of the software used in this study is provided in a dedicated repository accompanying submission. A public archived version will be released upon acceptance.`
-
-## Notes
-
-- This package keeps the logic readable for peer review while avoiding exposure of private credentials and machine-specific configuration.
-- Some legacy naming and module organization were preserved to match the experimental codebase used during the study.

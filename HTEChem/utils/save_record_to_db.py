@@ -14,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 
-from DASH_version.config import get_database_url
+from HTEChem.config import get_database_url
 
 
 metadata = MetaData()
@@ -40,11 +40,11 @@ def save_cv_record_to_db(sample_id, x_index, y_index, cv_file_path, has_peak):
             "Skipping database insert because no CV file path was provided "
             f"for sample {sample_id}."
         )
-        return
+        return False
 
-    engine = get_engine()
-    with engine.connect() as conn:
-        try:
+    try:
+        engine = get_engine()
+        with engine.connect() as conn:
             stmt = select(sample_measurement.c.id).where(
                 and_(
                     sample_measurement.c.sample_id == sample_id,
@@ -60,7 +60,7 @@ def save_cv_record_to_db(sample_id, x_index, y_index, cv_file_path, has_peak):
                     f"{sample_id} ({x_index}, {y_index}) "
                     f"{os.path.basename(cv_file_path)}"
                 )
-                return
+                return True
 
             conn.execute(
                 sample_measurement.insert().values(
@@ -72,5 +72,7 @@ def save_cv_record_to_db(sample_id, x_index, y_index, cv_file_path, has_peak):
                 )
             )
             conn.commit()
-        except SQLAlchemyError as exc:
-            print(f"Database write failed: {exc}")
+            return True
+    except SQLAlchemyError as exc:
+        print(f"Database write failed: {exc}")
+        return False

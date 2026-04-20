@@ -6,7 +6,7 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import Input, Output, State, dcc, html
 
-from DASH_version.utils.cv_plotter import plot_multi_cv, plot_single_cv
+from HTEChem.utils.cv_plotter import plot_multi_cv, plot_single_cv
 
 temp_dir = tempfile.mkdtemp()
 

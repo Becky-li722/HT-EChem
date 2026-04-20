@@ -81,28 +81,49 @@ def move_printer(x=None, y=None, z=None, absolute=True, speed=2000):
 class PrinterController:
     def __init__(self):
         self.current_z = 0
+        self.last_error = ""
+
+    def _set_error(self, message):
+        self.last_error = message
+        print(message)
+
+    def get_last_error(self):
+        return self.last_error
+
+    def clear_last_error(self):
+        self.last_error = ""
 
     def safe_move_to(self, x=None, y=None, z=None, speed=2000):
         try:
+            self.clear_last_error()
             current_pos = get_current_position()
             current_z = current_pos.get("z", 0)
 
             if current_z < SAFE_Z_HEIGHT and (x is not None or y is not None):
                 if not move_printer(z=SAFE_Z_HEIGHT, speed=speed):
-                    print("Failed to raise Z axis")
+                    self._set_error(
+                        f"Failed to raise Z axis via OctoPrint at {OCTOPRINT_BASE_URL}. "
+                        "Please check the OctoPrint URL, API key, printer state, and network connection."
+                    )
                     return False
                 time.sleep(1)
                 self.current_z = SAFE_Z_HEIGHT
 
             if x is not None or y is not None:
                 if not move_printer(x=x, y=y, speed=speed):
-                    print("Failed to move XY")
+                    self._set_error(
+                        f"Failed to move XY via OctoPrint at {OCTOPRINT_BASE_URL}. "
+                        "Please check the OctoPrint URL, API key, printer state, and network connection."
+                    )
                     return False
                 time.sleep(1)
 
             if z is not None and z != SAFE_Z_HEIGHT:
                 if not move_printer(z=z, speed=speed):
-                    print("Failed to lower Z axis")
+                    self._set_error(
+                        f"Failed to lower Z axis via OctoPrint at {OCTOPRINT_BASE_URL}. "
+                        "Please check the OctoPrint URL, API key, printer state, and network connection."
+                    )
                     return False
                 time.sleep(1)
                 self.current_z = z
@@ -112,7 +133,7 @@ class PrinterController:
             time.sleep(1.5)
             return True
         except Exception as exc:
-            print(f"Exception in safe_move_to: {exc}")
+            self._set_error(f"Exception in safe_move_to: {exc}")
             return False
 
     def emergency_stop(self):
@@ -141,7 +162,7 @@ def move_to_initial_position(speed=2000):
             speed=speed,
         )
     except Exception as exc:
-        print(f"Failed to move to initial position: {exc}")
+        printer_controller._set_error(f"Failed to move to initial position: {exc}")
         return False
 
 

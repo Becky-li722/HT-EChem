@@ -10,14 +10,14 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 from dash import Input, Output, State, ctx, dcc, html
 
-from DASH_version.backend.intermediate import visit_intermediate_points
-from DASH_version.backend.measure_eis import run_EIS
-from DASH_version.backend.measure_ocp import run_OCP
-from DASH_version.backend.printer_control import move_to_initial_position, printer_controller
-from DASH_version.utils.coordinate import index_to_platform_coords
-from DASH_version.utils.cv_analysis import process_cv_data
-from DASH_version.utils.cv_plotter import plot_single_cv
-from DASH_version.utils.run_cv_and_save_to_db import run_cv_and_save_to_db
+from HTEChem.backend.intermediate import visit_intermediate_points
+from HTEChem.backend.measure_ocp import run_OCP
+from HTEChem.backend.measure_cv import sanitize_sample_id
+from HTEChem.backend.printer_control import move_to_initial_position, printer_controller
+from HTEChem.utils.coordinate import index_to_platform_coords
+from HTEChem.utils.cv_analysis import process_cv_data
+from HTEChem.utils.cv_plotter import plot_single_cv
+from HTEChem.utils.run_cv_and_save_to_db import run_cv_and_save_to_db
 
 state = {
     "sample_id_map": {},
@@ -41,19 +41,18 @@ state = {
 
 DEFAULT_DATA_DIR = os.getenv("DASH_DATA_DIR", os.path.abspath("reviewer_data"))
 
-try:
-    os.makedirs(DEFAULT_DATA_DIR, exist_ok=True)
-    folder_name = datetime.now().strftime("Experiment_%Y%m%d_%H%M%S")
-    full_path = os.path.join(DEFAULT_DATA_DIR, folder_name)
-    os.makedirs(full_path, exist_ok=True)
-    state["auto_save_path"] = state["save_path"] = full_path
-except Exception as exc:
-    print(f"Failed to create auto save folder: {exc}")
-
-
 def safe_run(func, *args, success_msg=None, error_msg=None, **kwargs):
     try:
         result = func(*args, **kwargs)
+        if result is False:
+            detailed_error = ""
+            if func == printer_controller.safe_move_to:
+                detailed_error = printer_controller.get_last_error()
+            elif func == move_to_initial_position:
+                detailed_error = printer_controller.get_last_error()
+            if detailed_error:
+                return False, f"{error_msg or 'Error'}: {detailed_error}"
+            return False, error_msg or "Operation failed"
         return True, success_msg or result
     except Exception as exc:
         return False, f"{error_msg or 'Error'}: {exc}"
@@ -61,6 +60,20 @@ def safe_run(func, *args, success_msg=None, error_msg=None, **kwargs):
 
 def get_save_path_current():
     return state.get("manual_path") or state.get("auto_save_path")
+
+
+def ensure_auto_save_path():
+    if state.get("manual_path"):
+        return state["manual_path"]
+    if state.get("auto_save_path"):
+        return state["auto_save_path"]
+
+    folder_name = datetime.now().strftime("Experiment_%Y%m%d_%H%M%S")
+    full_path = os.path.join(DEFAULT_DATA_DIR, folder_name)
+    state["auto_save_path"] = full_path
+    state["save_path"] = full_path
+    append_log(f"Reserved automatic save folder: {full_path}")
+    return full_path
 
 
 def format_coord_key(x, y):
@@ -90,25 +103,32 @@ def append_log(message, level="INFO"):
     state["log_messages"].append(f"[{timestamp}] {level}: {message}")
 
 
+def render_log_messages():
+    return [html.P(msg) for msg in state["log_messages"]]
+
+
 def create_status_emoji(coord_str, sid):
+    if not sid:
+        return "", "light"
     if state["current_point"] == coord_str:
-        return "🟢", "success"
+        return "RUN", "success"
     if coord_str in state["cv_status"]:
         status = state["cv_status"][coord_str]
         if status == "peak":
-            return "🔴", "danger"
+            return "PEAK", "danger"
         if status == "no_peak":
-            return "🟡", "warning"
-        return "🔵", "info"
+            return "NO PEAK", "warning"
+        return "DATA", "info"
     if sid and get_save_path_current():
-        cv_file = os.path.join(get_save_path_current(), f"CV_{sid}.csv")
+        safe_sid = sanitize_sample_id(sid)
+        cv_file = os.path.join(get_save_path_current(), f"CV_{safe_sid}.csv") if safe_sid else ""
         if os.path.exists(cv_file):
             try:
                 result = process_cv_data(cv_file)
-                return ("🔴", "danger") if result.get("peak_detected") else ("🟡", "warning")
+                return ("PEAK", "danger") if result.get("peak_detected") else ("NO PEAK", "warning")
             except Exception:
-                return "🔵", "info"
-    return "⚪", "light"
+                return "DATA", "info"
+    return "Pending", "light"
 
 
 def sample_card(coord, sid):
@@ -117,11 +137,21 @@ def sample_card(coord, sid):
     emoji, color = create_status_emoji(coord_str, sid)
     selected_coord = format_coord_key(state["selected_x"], state["selected_y"]) if state["selected_x"] is not None else None
     border_style = "4px solid #0d6efd" if selected_coord == coord_str else "1px solid #ccc"
+    status_style = {
+        "fontSize": "13px",
+        "fontWeight": "600",
+        "lineHeight": "1.1",
+        "minHeight": "16px",
+        "marginBottom": "6px",
+        "color": "#495057",
+        "textTransform": "uppercase" if emoji else "none",
+        "letterSpacing": "0.4px" if emoji else "normal",
+    }
     card_content = html.Div([
-        html.Div(emoji, style={"fontSize": "26px"}),
+        html.Div(emoji, style=status_style),
         html.Div(f"{sid or 'Empty'}", style={"fontSize": "12px", "color": "black"}),
         html.Div(f"({string.ascii_uppercase[y]}{x + 1})", style={"fontSize": "10px", "color": "#6c757d"}),
-    ])
+    ], style={"width": "100%"})
     return dbc.Button(
         card_content,
         id={"type": "sample-card-button", "index_x": x, "index_y": y},
@@ -136,9 +166,92 @@ def sample_card(coord, sid):
             "alignItems": "center",
             "justifyContent": "center",
             "backgroundColor": "#f8f9fa",
+            "overflow": "hidden",
+            "textAlign": "center",
+            "whiteSpace": "normal",
         },
         color=color,
     )
+
+
+def run_auto_measurement_step():
+    if not state.get("auto_measuring", False):
+        return True, render_log_messages(), dash.no_update
+
+    points_to_measure = state.get("points_to_measure", [])
+    idx = state.get("measure_index", 0)
+    if idx >= len(points_to_measure):
+        state.update({"auto_measuring": False, "current_point": None, "points_to_measure": []})
+        append_log("Automatic measurement workflow completed.")
+        return True, render_log_messages(), prepare_state_for_store()
+
+    key_str, sid = points_to_measure[idx]
+    x, y = parse_coord_key(key_str)
+    state["current_point"] = key_str
+    append_log(f"Measuring point {sid} at ({x}, {y}).")
+    try:
+        save_path = ensure_auto_save_path()
+        safe_sid = sanitize_sample_id(sid)
+        cv_file = os.path.join(save_path, f"CV_{safe_sid}.csv") if safe_sid else ""
+        if cv_file and os.path.exists(cv_file):
+            result = process_cv_data(cv_file)
+            state["cv_status"][key_str] = "peak" if result.get("peak_detected") else "no_peak"
+            state["measured_set"].add(sid)
+            state["measure_index"] += 1
+            state["current_point"] = None
+            return False, render_log_messages(), prepare_state_for_store()
+
+        px, py = index_to_platform_coords(x, y)
+        move_success = printer_controller.safe_move_to(x=px, y=py, z=27)
+        if not move_success:
+            state["cv_status"][key_str] = "move_fail"
+            state["measure_index"] += 1
+            state["current_point"] = None
+            state["auto_measuring"] = False
+            state["points_to_measure"] = []
+            detailed_error = printer_controller.get_last_error()
+            append_log(
+                f"Printer move failed for {sid}: {detailed_error or 'Unknown OctoPrint/printer error.'}",
+                "ERROR",
+            )
+            append_log("Automatic measurement stopped because printer motion failed.", "CRITICAL")
+            return True, render_log_messages(), prepare_state_for_store()
+
+        try:
+            result_msg = run_cv_and_save_to_db(sid, x, y, save_path)
+        except Exception as exc:
+            result_msg = None
+            append_log(f"CV measurement raised an exception for {sid}: {exc}", "ERROR")
+        if not result_msg:
+            state["cv_status"][key_str] = "measure_fail"
+            state["measure_index"] += 1
+            state["current_point"] = None
+            state["auto_measuring"] = False
+            state["points_to_measure"] = []
+            append_log(f"CV measurement failed for {sid}.", "ERROR")
+            append_log("Automatic measurement stopped because CV acquisition failed.", "CRITICAL")
+            return True, render_log_messages(), prepare_state_for_store()
+
+        result = process_cv_data(result_msg)
+        state["measured_set"].add(sid)
+        state["cv_status"][key_str] = "peak" if result.get("peak_detected") else "no_peak"
+        clean_success, clean_msg = visit_intermediate_points(save_folder=save_path)
+        clean_msg_text = " | ".join(clean_msg) if isinstance(clean_msg, list) else str(clean_msg)
+        append_log(f"Cleaning workflow result: {clean_msg_text}", "INFO" if clean_success else "ERROR")
+        if not clean_success:
+            state["cv_status"][key_str] = "clean_fail"
+        state["measure_index"] += 1
+        state["current_point"] = None
+        return False, render_log_messages(), prepare_state_for_store()
+    except Exception as exc:
+        state["cv_status"][key_str] = "exception_fail"
+        state["measure_index"] += 1
+        state["current_point"] = None
+        state["auto_measuring"] = False
+        state["points_to_measure"] = []
+        append_log(f"Unhandled auto-measurement error: {exc}", "ERROR")
+        append_log("Automatic measurement stopped because an unexpected error occurred.", "CRITICAL")
+        return True, render_log_messages(), prepare_state_for_store()
 
 
 def create_grid():
@@ -213,31 +326,28 @@ def toggle_manual_path(manual_checked, manual_path_value):
         state["manual_path"] = manual_path_value
         state["save_path"] = manual_path_value
         if manual_path_value:
-            try:
-                os.makedirs(manual_path_value, exist_ok=True)
-                return False, manual_path_value, dbc.Alert(f"Using folder: {manual_path_value}", color="success")
-            except Exception as exc:
-                return False, manual_path_value, dbc.Alert(f"Failed to create folder: {exc}", color="danger")
+            return False, manual_path_value, dbc.Alert(
+                f"Using folder: {manual_path_value} (will be created when data is first saved)",
+                color="success",
+            )
         return False, manual_path_value, dbc.Alert("Please provide a valid folder path.", color="warning")
     state["manual_path"] = None
     state["save_path"] = state["auto_save_path"]
-    return True, "", dbc.Alert(f"Automatic save path: {state['auto_save_path']}", color="info")
+    auto_path = state["auto_save_path"] or "Will be created when a measurement or export starts."
+    return True, "", dbc.Alert(f"Automatic save path: {auto_path}", color="info")
 
 
 @dash.callback(
     Output("upload-status", "children"),
-    Output("grid-map", "children"),
     Output("global-state-store", "data"),
     Input("upload-excel", "contents"),
     State("upload-excel", "filename"),
-    Input("interval-timer", "n_intervals"),
     Input({"type": "sample-card-button", "index_x": dash.ALL, "index_y": dash.ALL}, "n_clicks"),
-    Input("btn-auto-measure", "n_clicks"),
     Input("clear-log-btn", "n_clicks"),
     Input("reset-app-state-btn", "n_clicks"),
     State("global-state-store", "data"),
 )
-def unified_ui_callback(upload_contents, filename, n_intervals, card_clicks, auto_clicks, clear_clicks, reset_clicks, stored_state):
+def unified_ui_callback(upload_contents, filename, card_clicks, clear_clicks, reset_clicks, stored_state):
     update_state_from_store(stored_state)
     triggered_id = ctx.triggered_id
     upload_status = dash.no_update
@@ -275,17 +385,18 @@ def unified_ui_callback(upload_contents, filename, n_intervals, card_clicks, aut
         state["selected_x"] = triggered_id["index_x"]
         state["selected_y"] = triggered_id["index_y"]
         append_log(f"Selected point ({state['selected_x']}, {state['selected_y']}).")
-    elif triggered_id == "btn-auto-measure":
-        state["measured_set"] = set()
-        state["cv_status"] = {}
-        state["measure_index"] = 0
-        state["emergency_stop"] = False
-        state["current_point"] = None
-        state["auto_measuring"] = True
-        append_log("Prepared automatic measurement workflow.")
     elif triggered_id == "clear-log-btn" and clear_clicks:
         state["log_messages"] = ["Log cleared."]
-    return upload_status, create_grid(), prepare_state_for_store()
+    return upload_status, prepare_state_for_store()
+
+
+@dash.callback(
+    Output("grid-map", "children"),
+    Input("global-state-store", "data"),
+)
+def render_grid_from_store(stored_state):
+    update_state_from_store(stored_state)
+    return create_grid()
 
 
 @dash.callback(
@@ -301,7 +412,8 @@ def display_selected_point_controls(_, __, stored_state):
         return html.Div()
     coord_str = format_coord_key(x, y)
     sid = state["sample_id_map"].get(coord_str, "")
-    current_cv_file = os.path.join(get_save_path_current(), f"CV_{sid}.csv") if sid and get_save_path_current() else ""
+    safe_sid = sanitize_sample_id(sid)
+    current_cv_file = os.path.join(get_save_path_current(), f"CV_{safe_sid}.csv") if safe_sid and get_save_path_current() else ""
     current_has_peak = False
     figure_data = {}
     if current_cv_file and os.path.exists(current_cv_file):
@@ -325,7 +437,6 @@ def display_selected_point_controls(_, __, stored_state):
         dbc.ButtonGroup([
             dbc.Button("Move to Point", id="btn-move-to-point", color="info", className="me-2", disabled=disable_buttons),
             dbc.Button("Run CV", id="btn-measure-cv", color="success", className="me-2", disabled=disable_buttons),
-            dbc.Button("Run EIS", id="btn-measure-eis", color="warning", className="me-2", disabled=disable_buttons),
             dbc.Button("Run OCP", id="btn-measure-ocp", color="danger", disabled=disable_buttons),
         ], className="mb-3"),
         html.Div(id="selected-point-measure-status"),
@@ -347,9 +458,10 @@ def confirm_modify_sid(n_clicks, new_sid, stored_state):
         return dash.no_update, dash.no_update
     x, y = state["selected_x"], state["selected_y"]
     coord_str = format_coord_key(x, y)
-    state["sample_id_map"][coord_str] = new_sid.strip()
-    append_log(f"Updated sample ID at {coord_str} to {new_sid.strip()}.")
-    return dbc.Alert(f"Sample ID updated to {new_sid.strip()}", color="success"), prepare_state_for_store()
+    cleaned_sid = (new_sid or "").strip()
+    state["sample_id_map"][coord_str] = cleaned_sid
+    append_log(f"Updated sample ID at {coord_str} to {cleaned_sid or '[empty]'}.")
+    return dbc.Alert(f"Sample ID updated to {cleaned_sid or '[empty]'}", color="success"), prepare_state_for_store()
 
 
 @dash.callback(
@@ -358,24 +470,23 @@ def confirm_modify_sid(n_clicks, new_sid, stored_state):
     Output("global-state-store", "data", allow_duplicate=True),
     Input("btn-move-to-point", "n_clicks"),
     Input("btn-measure-cv", "n_clicks"),
-    Input("btn-measure-eis", "n_clicks"),
     Input("btn-measure-ocp", "n_clicks"),
     State("modify-sid-input", "value"),
     State("global-state-store", "data"),
     prevent_initial_call=True,
 )
-def point_actions(move_clicks, cv_clicks, eis_clicks, ocp_clicks, sid_new, stored_state):
+def point_actions(move_clicks, cv_clicks, ocp_clicks, sid_new, stored_state):
     update_state_from_store(stored_state)
     x, y = state["selected_x"], state["selected_y"]
     if x is None or y is None:
         return dash.no_update, dash.no_update, dash.no_update
-    if not any([move_clicks, cv_clicks, eis_clicks, ocp_clicks]):
+    if not any([move_clicks, cv_clicks, ocp_clicks]):
         return dash.no_update, dash.no_update, dash.no_update
     if state["busy"] or state["auto_measuring"]:
         return dbc.Alert("System is busy with automatic measurement.", color="warning"), dash.no_update, dash.no_update
 
     coord_str = format_coord_key(x, y)
-    sid = sid_new or state["sample_id_map"].get(coord_str, "")
+    sid = (sid_new or state["sample_id_map"].get(coord_str, "") or "").strip()
     status_msg = dash.no_update
     figure = dash.no_update
     triggered_id = ctx.triggered_id
@@ -388,12 +499,25 @@ def point_actions(move_clicks, cv_clicks, eis_clicks, ocp_clicks, sid_new, store
         append_log(f"Manual move to {coord_str}: {msg}", "INFO" if success else "ERROR")
     elif triggered_id == "btn-measure-cv":
         state["current_point"] = coord_str
-        if not get_save_path_current():
+        if not sid:
+            state["busy"] = False
+            state["current_point"] = None
+            return dbc.Alert("Please set a sample ID before running CV.", color="warning"), dash.no_update, dash.no_update
+        try:
+            save_path = ensure_auto_save_path()
+        except Exception as exc:
+            save_path = None
+            append_log(f"Failed to create automatic save folder: {exc}", "ERROR")
+        if not save_path:
             status_msg = dbc.Alert("Save path is invalid.", color="danger")
             append_log("CV measurement failed because the save path is invalid.", "ERROR")
         else:
-            success, result = safe_run(run_cv_and_save_to_db, sid, x, y, get_save_path_current(), success_msg=f"CV measurement completed for {sid}", error_msg=f"CV measurement failed for {sid}")
-            if success:
+            try:
+                result = run_cv_and_save_to_db(sid, x, y, save_path)
+            except Exception as exc:
+                result = None
+                append_log(f"CV measurement raised an exception for {sid}: {exc}", "ERROR")
+            if result:
                 try:
                     result_data = process_cv_data(result)
                     state["cv_status"][coord_str] = "peak" if result_data.get("peak_detected") else "no_peak"
@@ -406,20 +530,22 @@ def point_actions(move_clicks, cv_clicks, eis_clicks, ocp_clicks, sid_new, store
                     append_log(f"CV post-processing failed for {sid}: {exc}", "ERROR")
             else:
                 state["cv_status"][coord_str] = "no_file"
-                status_msg = dbc.Alert(result, color="danger")
-                append_log(f"CV measurement failed for {sid}: {result}", "ERROR")
-        state["current_point"] = None
-    elif triggered_id == "btn-measure-eis":
-        state["current_point"] = coord_str
-        success, msg = safe_run(run_EIS, x, y, get_save_path_current(), sid, success_msg=f"EIS measurement completed for {sid}", error_msg=f"EIS measurement failed for {sid}")
-        status_msg = dbc.Alert(msg, color="success" if success else "danger")
-        append_log(f"EIS measurement for {sid}: {msg}", "INFO" if success else "ERROR")
+                status_msg = dbc.Alert(f"CV measurement failed for {sid}", color="danger")
+                append_log(f"CV measurement failed for {sid}.", "ERROR")
         state["current_point"] = None
     elif triggered_id == "btn-measure-ocp":
         state["current_point"] = coord_str
-        success, msg = safe_run(run_OCP, success_msg=f"OCP measurement completed for {sid}", error_msg=f"OCP measurement failed for {sid}")
-        status_msg = dbc.Alert(msg, color="success" if success else "danger")
-        append_log(f"OCP measurement for {sid}: {msg}", "INFO" if success else "ERROR")
+        if not sid:
+            state["busy"] = False
+            state["current_point"] = None
+            return dbc.Alert("Please set a sample ID before running OCP.", color="warning"), dash.no_update, dash.no_update
+        try:
+            run_OCP()
+            status_msg = dbc.Alert(f"OCP measurement completed for {sid}", color="success")
+            append_log(f"OCP measurement completed for {sid}.")
+        except Exception as exc:
+            status_msg = dbc.Alert(f"OCP measurement failed for {sid}: {exc}", color="danger")
+            append_log(f"OCP measurement failed for {sid}: {exc}", "ERROR")
         state["current_point"] = None
 
     state["busy"] = False
@@ -443,68 +569,17 @@ def auto_measure_control(start_clicks, stop_clicks, n_intervals, stored_state):
         measured_points = [(key, value) for key, value in state["sample_id_map"].items() if value]
         if not measured_points:
             append_log("No labelled sample positions are available for automatic measurement.")
-            return True, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
+            return True, render_log_messages(), prepare_state_for_store()
         state.update({"measure_index": 0, "emergency_stop": False, "current_point": None, "auto_measuring": True, "points_to_measure": measured_points, "measured_set": set(), "cv_status": {}})
         append_log(f"Automatic measurement started for {len(measured_points)} points.")
-        return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
+        return run_auto_measurement_step()
     if triggered_id == "btn-emergency-stop" and stop_clicks:
         state.update({"emergency_stop": True, "auto_measuring": False, "current_point": None, "points_to_measure": []})
         append_log("Emergency stop triggered.", "CRITICAL")
-        return True, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
+        return True, render_log_messages(), prepare_state_for_store()
     if triggered_id == "interval-timer" and not state.get("emergency_stop", False):
-        if not state.get("auto_measuring", False):
-            return True, [html.P(msg) for msg in state["log_messages"]], dash.no_update
-        points_to_measure = state.get("points_to_measure", [])
-        idx = state.get("measure_index", 0)
-        if idx >= len(points_to_measure):
-            state.update({"auto_measuring": False, "current_point": None, "points_to_measure": []})
-            append_log("Automatic measurement workflow completed.")
-            return True, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-        key_str, sid = points_to_measure[idx]
-        x, y = parse_coord_key(key_str)
-        state["current_point"] = key_str
-        append_log(f"Measuring point {sid} at ({x}, {y}).")
-        cv_file = os.path.join(get_save_path_current(), f"CV_{sid}.csv")
-        try:
-            if cv_file and os.path.exists(cv_file):
-                result = process_cv_data(cv_file)
-                state["cv_status"][key_str] = "peak" if result.get("peak_detected") else "no_peak"
-                state["measured_set"].add(sid)
-                state["measure_index"] += 1
-                state["current_point"] = None
-                return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-            px, py = index_to_platform_coords(x, y)
-            move_success = printer_controller.safe_move_to(x=px, y=py, z=27)
-            if not move_success:
-                state["cv_status"][key_str] = "move_fail"
-                state["measure_index"] += 1
-                state["current_point"] = None
-                append_log(f"Printer move failed for {sid}.", "ERROR")
-                return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-            measure_success, result_msg = safe_run(run_cv_and_save_to_db, sid, x, y, get_save_path_current())
-            if not measure_success:
-                state["cv_status"][key_str] = "measure_fail"
-                state["measure_index"] += 1
-                state["current_point"] = None
-                append_log(f"CV measurement failed for {sid}.", "ERROR")
-                return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-            result = process_cv_data(result_msg)
-            state["measured_set"].add(sid)
-            state["cv_status"][key_str] = "peak" if result.get("peak_detected") else "no_peak"
-            clean_success, clean_msg = safe_run(visit_intermediate_points, save_folder=get_save_path_current())
-            append_log(f"Cleaning workflow result: {clean_msg}", "INFO" if clean_success else "ERROR")
-            if not clean_success:
-                state["cv_status"][key_str] = "clean_fail"
-            state["measure_index"] += 1
-            state["current_point"] = None
-            return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-        except Exception as exc:
-            state["cv_status"][key_str] = "exception_fail"
-            state["measure_index"] += 1
-            state["current_point"] = None
-            append_log(f"Unhandled auto-measurement error: {exc}", "ERROR")
-            return False, [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
-    return dash.no_update, [html.P(msg) for msg in state["log_messages"]], dash.no_update
+        return run_auto_measurement_step()
+    return dash.no_update, render_log_messages(), dash.no_update
 
 
 @dash.callback(
@@ -525,8 +600,13 @@ def maintenance_actions(home_clicks, clean_clicks, stored_state):
         success, msg = safe_run(move_to_initial_position, success_msg="Returned to home position", error_msg="Failed to home printer")
         append_log(msg, "INFO" if success else "ERROR")
     elif triggered_id == "btn-clean":
-        success, msg = safe_run(visit_intermediate_points, save_folder=get_save_path_current(), success_msg="Cleaning workflow completed", error_msg="Cleaning workflow failed")
-        append_log(msg, "INFO" if success else "ERROR")
+        try:
+            save_path = ensure_auto_save_path()
+            success, msg = visit_intermediate_points(save_folder=save_path)
+            msg_text = " | ".join(msg) if isinstance(msg, list) else str(msg)
+            append_log(msg_text, "INFO" if success else "ERROR")
+        except Exception as exc:
+            append_log(f"Cleaning workflow failed: {exc}", "ERROR")
     return [html.P(msg) for msg in state["log_messages"]], prepare_state_for_store()
 
 
@@ -543,8 +623,12 @@ def export_data(n_clicks, stored_state):
     if not n_clicks:
         return dash.no_update, dash.no_update, dash.no_update
     save_path = get_save_path_current()
-    if not save_path:
-        append_log("Export failed because no valid save path is configured.", "ERROR")
+    if not save_path or not os.path.exists(save_path):
+        append_log("Export skipped because no experiment data has been created yet.", "WARNING")
+        return dash.no_update, [html.P(msg) for msg in state["log_messages"]], dash.no_update
+    has_exportable_files = any(files for _, _, files in os.walk(save_path))
+    if not has_exportable_files:
+        append_log("Export skipped because the save folder does not contain any files yet.", "WARNING")
         return dash.no_update, [html.P(msg) for msg in state["log_messages"]], dash.no_update
     try:
         zip_filename = f"experiment_data_{datetime.now().strftime('%Y%m%d%H%M%S')}.zip"

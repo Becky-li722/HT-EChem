@@ -1,4 +1,4 @@
-from PalmSens import CurrentRange, CurrentRanges, PotentialRange, PotentialRanges
+﻿from PalmSens import CurrentRange, CurrentRanges, PotentialRange, PotentialRanges
 from PalmSens import Method, ExtraValueMask, MuxMethod
 from PalmSens.Devices import PalmSens4Capabilities
 from PalmSens.Techniques import LinearSweep, CyclicVoltammetry, SquareWave, DifferentialPulse, AmperometricDetection, MultistepAmperometry, ELevel, OpenCircuitPotentiometry, Potentiometry, ImpedimetricMethod, ImpedimetricGstatMethod, MethodScriptSandbox
@@ -13,9 +13,9 @@ def linear_sweep_voltammetry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -49,9 +49,9 @@ def linear_sweep_voltammetry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -65,15 +65,15 @@ def linear_sweep_voltammetry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * use_ir_compensation : bool -- 
         Use iR compensation (default: False)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * trigger_at_equilibration : bool --
         Trigger at equilibration (default: False)
     * trigger_at_equilibration_lines : list --
@@ -153,14 +153,14 @@ def linear_sweep_voltammetry(**kwargs):
 
     # limit settings
     use_limit_current_max = kwargs.get('use_limit_current_max', False)
-    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in µA
+    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in uA
     use_limit_current_min = kwargs.get('use_limit_current_min', False)
-    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in µA
+    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in uA
     set_limit_settings(linear_sweep_voltammetry, use_limit_current_max, limit_current_max, use_limit_current_min, limit_current_min)
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(linear_sweep_voltammetry, use_ir_compensation, ir_compensation)
 
     # set trigger settings
@@ -201,9 +201,9 @@ def cyclic_voltammetry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -241,9 +241,9 @@ def cyclic_voltammetry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -257,13 +257,13 @@ def cyclic_voltammetry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False) [will reverse scan instead of aborting measurement]
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False) [will reverse scan instead of aborting measurement]
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * trigger_at_equilibration : bool --
         Trigger at equilibration (default: False)
     * trigger_at_equilibration_lines : list --
@@ -347,14 +347,14 @@ def cyclic_voltammetry(**kwargs):
 
     # limit settings
     use_limit_current_max = kwargs.get('use_limit_current_max', False)
-    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in µA
+    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in uA
     use_limit_current_min = kwargs.get('use_limit_current_min', False)
-    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in µA
+    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in uA
     set_limit_settings(cyclic_voltammetry, use_limit_current_max, limit_current_max, use_limit_current_min, limit_current_min)
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(cyclic_voltammetry, use_ir_compensation, ir_compensation)
 
     # set trigger settings
@@ -395,9 +395,9 @@ def square_wave_voltammetry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -435,9 +435,9 @@ def square_wave_voltammetry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -451,15 +451,15 @@ def square_wave_voltammetry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * use_ir_compensation : bool -- 
         Use iR compensation (default: False)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * trigger_at_equilibration : bool --
         Trigger at equilibration (default: False)
     * trigger_at_equilibration_lines : list --
@@ -540,7 +540,7 @@ def square_wave_voltammetry(**kwargs):
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(square_wave_voltammetry, use_ir_compensation, ir_compensation)
 
     # set trigger settings
@@ -581,9 +581,9 @@ def differential_pulse_voltammetry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -621,9 +621,9 @@ def differential_pulse_voltammetry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -637,15 +637,15 @@ def differential_pulse_voltammetry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * use_ir_compensation : bool -- 
         Use iR compensation (default: False)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * trigger_at_equilibration : bool --
         Trigger at equilibration (default: False)
     * trigger_at_equilibration_lines : list --
@@ -729,7 +729,7 @@ def differential_pulse_voltammetry(**kwargs):
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(differential_pulse_voltammetry, use_ir_compensation, ir_compensation)
 
     # set trigger settings
@@ -770,9 +770,9 @@ def chronoamperometry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -804,9 +804,9 @@ def chronoamperometry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -820,23 +820,23 @@ def chronoamperometry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * use_limit_charge_max : bool --
         Use limit charge max (default: False)
     * limit_charge_max : float --
-        Limit charge max in µC (default: 0.0)
+        Limit charge max in uC (default: 0.0)
     * use_limit_charge_min : bool --
         Use limit charge min (default: False)
     * limit_charge_min : float --
-        Limit charge min in µC (default: 0.0)
+        Limit charge min in uC (default: 0.0)
     * use_ir_compensation : bool --
         Use iR compensation (default: False)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * trigger_at_equilibration : bool --
         Trigger at equilibration (default: False)
     * trigger_at_equilibration_lines : list --
@@ -914,20 +914,20 @@ def chronoamperometry(**kwargs):
 
     # limit settings
     use_limit_current_max = kwargs.get('use_limit_current_max', False)
-    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in µA
+    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in uA
     use_limit_current_min = kwargs.get('use_limit_current_min', False)
-    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in µA
+    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in uA
     set_limit_settings(chronoamperometry, use_limit_current_max, limit_current_max, use_limit_current_min, limit_current_min)
 
     use_limit_charge_max = kwargs.get('use_limit_charge_max', False)
-    limit_charge_max = kwargs.get('limit_charge_max', 0.0)  # in µC
+    limit_charge_max = kwargs.get('limit_charge_max', 0.0)  # in uC
     use_limit_charge_min = kwargs.get('use_limit_charge_min', False)
-    limit_charge_min = kwargs.get('limit_charge_min', 0.0)  # in µC
+    limit_charge_min = kwargs.get('limit_charge_min', 0.0)  # in uC
     set_charge_limit_settings(chronoamperometry, use_limit_charge_max, limit_charge_max, use_limit_charge_min, limit_charge_min)
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(chronoamperometry, use_ir_compensation, ir_compensation)
 
     # trigger settings
@@ -968,9 +968,9 @@ def multi_step_amperometry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * deposition_potential : float --
         Deposition potential in V (default: 0.0)
     * deposition_time : float --
@@ -996,9 +996,9 @@ def multi_step_amperometry(**kwargs):
     * bipot_current_range_max : PalmSens.CurrentRange --
         Maximum bipot current range (default: 10 mA) [use get_current_range() to get the range]
     * bipot_current_range_min : PalmSens.CurrentRange --
-        Minimum bipot current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum bipot current range (default: 1 uA) [use get_current_range() to get the range]
     * bipot_current_range_start : PalmSens.CurrentRange --
-        Start bipot current range (default: 100 µA) [use get_current_range() to get the range]
+        Start bipot current range (default: 100 uA) [use get_current_range() to get the range]
     * record_auxiliary_input : bool --
         Record auxiliary input (default: False)
     * record_cell_potential : bool --
@@ -1012,15 +1012,15 @@ def multi_step_amperometry(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * use_ir_compensation : bool --
         Use iR compensation (default: False)
     * ir_compensation : float --
-        iR compensation in Ω (default: 0.0)
+        iR compensation in Ohm (default: 0.0)
     * dc_mains_filter : int --
         DC mains filter (default: 50) [set to 50 Hz or 60 Hz (50 Hz is default)]
     * default_curve_post_processing_filter : int --
@@ -1099,14 +1099,14 @@ def multi_step_amperometry(**kwargs):
 
     # gloabl limit settings
     use_limit_current_max = kwargs.get('use_limit_current_max', False)
-    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in µA
+    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in uA
     use_limit_current_min = kwargs.get('use_limit_current_min', False)
-    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in µA
+    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in uA
     set_limit_settings(multi_step_amperometry, use_limit_current_max, limit_current_max, use_limit_current_min, limit_current_min)
 
     # iR compensation settings
     use_ir_compensation = kwargs.get('use_ir_compensation', False)
-    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ω
+    ir_compensation = kwargs.get('ir_compensation', 0.0)  # IR compensation in Ohm
     set_ir_drop_compensation(multi_step_amperometry, use_ir_compensation, ir_compensation)    
     
     # set filter settings
@@ -1145,11 +1145,11 @@ def multi_step_amperometry_level(**kwargs):
     * use_limit_current_max : bool --
         Use limit current max (default: False)
     * limit_current_max : float --
-        Limit current max in µA (default: 0.0)
+        Limit current max in uA (default: 0.0)
     * use_limit_current_min : bool --
         Use limit current min (default: False)
     * limit_current_min : float --
-        Limit current min in µA (default: 0.0)
+        Limit current min in uA (default: 0.0)
     * trigger_at_level : bool --
         Use trigger at level (default: False)
     * trigger_at_level_lines : list --
@@ -1167,9 +1167,9 @@ def multi_step_amperometry_level(**kwargs):
 
     # limit settings
     use_limit_current_max = kwargs.get('use_limit_current_max', False)
-    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in µA
+    limit_current_max = kwargs.get('limit_current_max', 0.0)  # in uA
     use_limit_current_min = kwargs.get('use_limit_current_min', False)
-    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in µA
+    limit_current_min = kwargs.get('limit_current_min', 0.0)  # in uA
     multi_step_amperometry_level.UseMaxLimit = use_limit_current_max
     multi_step_amperometry_level.MaxLimit = limit_current_max
     multi_step_amperometry_level.UseMinLimit = use_limit_current_min
@@ -1192,9 +1192,9 @@ def open_circuit_potentiometry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * potential_range_max : PalmSens.PotentialRange --
         Maximum potential range (default: 1 V) [use get_potential_range() to get the range]
     * potential_range_min : PalmSens.PotentialRange --
@@ -1218,7 +1218,7 @@ def open_circuit_potentiometry(**kwargs):
     * record_we_current : bool --
         Record working electrode current (default: False)
     * record_we_current_range : PalmSens.CurrentRange --
-        Record working electrode current range (default: 1 µA) [use get_current_range() to get the range]
+        Record working electrode current range (default: 1 uA) [use get_current_range() to get the range]
     * cell_on_after_measurement : bool --
         Cell on after measurement (default: False)
     * cell_on_after_measurement_potential : float --
@@ -1332,9 +1332,9 @@ def chronopotentiometry(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * current_range_start : PalmSens.CurrentRange --
-        Start current range (default: 100 µA) [use get_current_range() to get the range]
+        Start current range (default: 100 uA) [use get_current_range() to get the range]
     * potential_range_max : PalmSens.PotentialRange --
         Maximum potential range (default: 1 V) [use get_potential_range() to get the range]
     * potential_range_min : PalmSens.PotentialRange --
@@ -1352,7 +1352,7 @@ def chronopotentiometry(**kwargs):
     * current : float --
         Current in applied current range (default: 0.0)
     * applied_current_range : PalmSens.CurrentRange --
-        Applied current range (default: 100 µA) [use get_current_range() to get the range]
+        Applied current range (default: 100 uA) [use get_current_range() to get the range]
     * interval_time : float --
         Interval time in s (default: 0.1)
     * run_time : float --
@@ -1480,7 +1480,7 @@ def electrochemical_impedance_spectroscopy(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * potential_range_max : PalmSens.PotentialRange --
         Maximum potential range (default: 1 V) [use get_potential_range() to get the range]
     * potential_range_min : PalmSens.PotentialRange --
@@ -1606,7 +1606,7 @@ def galvanostatic_impedance_spectroscopy(**kwargs):
     * current_range_max : PalmSens.CurrentRange --
         Maximum current range (default: 10 mA) [use get_current_range() to get the range]
     * current_range_min : PalmSens.CurrentRange --
-        Minimum current range (default: 1 µA) [use get_current_range() to get the range]
+        Minimum current range (default: 1 uA) [use get_current_range() to get the range]
     * potential_range_max : PalmSens.PotentialRange --
         Maximum potential range (default: 1 V) [use get_potential_range() to get the range]
     * potential_range_min : PalmSens.PotentialRange --
@@ -1622,7 +1622,7 @@ def galvanostatic_impedance_spectroscopy(**kwargs):
     * equilibration_time : float --
         Equilibration time in s (default: 0.0)
     * applied_current_range : PalmSens.CurrentRange --
-        Applied current range (default: 100 µA) [use get_current_range() to get the range]
+        Applied current range (default: 100 uA) [use get_current_range() to get the range]
     * ac_current : float --
         AC current in applied current range RMS (default: 0.01)
     * dc_current : float --
@@ -2015,3 +2015,4 @@ def get_method_estimated_duration(method, **kwargs):
 if __name__ == '__main__':
     method = chronoamperometry(interval_time=.01, e=.2, run_time=5.0)
     test = 'test'
+

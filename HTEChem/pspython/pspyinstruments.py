@@ -1,4 +1,4 @@
-import clr
+﻿import clr
 import traceback
 from time import sleep
 import pspython.pspydata as pspydata
@@ -187,7 +187,7 @@ class InstrumentManager:
         self.__comm.ClientConnection.Semaphore.Wait()
 
         try:
-            current = self.__comm.Current #in µA
+            current = self.__comm.Current #in uA
             self.__comm.ClientConnection.Semaphore.Release()
             return current
         except Exception as e:
@@ -649,7 +649,7 @@ class InstrumentManagerAsync:
         await create_future(self.__comm.ClientConnection.Semaphore.WaitAsync())
 
         try:
-            current = await create_future(self.__comm.GetCurrentAsync()) #in µA
+            current = await create_future(self.__comm.GetCurrentAsync()) #in uA
             self.__comm.ClientConnection.Semaphore.Release()
             return current
         except Exception as e:
@@ -1059,3 +1059,4 @@ if __name__ == '__main__':
     success = manager.connect(instrument=instruments[0])
     success = manager.disconnect()
     test = 'test'
+
