@@ -16,10 +16,6 @@ This directory contains a code package derived from the original `HT-EChem` work
 - An optional MySQL database containing the `sample_measurement` table
 - Optional OctoPrint instance for printer motion control
 
-The code can be inspected without these components. Hardware-backed actions will raise a clear runtime error until the required local dependencies are installed, and CV files can still be saved locally even when the optional database is unavailable.
-
-Sample IDs are also used to generate local filenames for saved CV data, so uploaded or manually entered IDs should avoid filesystem-reserved characters.
-
 ## Minimal local setup
 
 1. Create and activate a Python environment.
